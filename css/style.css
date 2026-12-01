@@ -76,7 +76,8 @@ button { font-family: inherit; color: inherit; }
 }
 
 /* ── 표지 ── */
-.cover { position: relative; height: 100vh; height: 100svh; min-height: 560px; overflow: hidden; color: #fff; }
+/* 화면 너비에 맞춘 고정 비율 (스크롤할 때 주소창이 숨겨져도 높이가 바뀌지 않게) */
+.cover { position: relative; width: 100%; aspect-ratio: 9 / 16; overflow: hidden; color: #fff; }
 .cover-img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; transform: scale(1.08); animation: coverIn 2.4s ease-out forwards; }
 @keyframes coverIn { to { transform: scale(1); } }
 .cover-shade { position: absolute; inset: 0; background: linear-gradient(180deg, rgba(0,0,0,.18) 0%, rgba(0,0,0,0) 28%, rgba(0,0,0,0) 62%, rgba(0,0,0,.42) 100%); }
@@ -305,7 +306,7 @@ button { font-family: inherit; color: inherit; }
 .gb-empty { align-self: center !important; max-width: none !important; border: 0 !important; box-shadow: none !important; background: none !important; color: var(--muted); font-size: 13px; }
 
 /* 엔딩 크레딧 (영화 마지막 장면처럼) */
-.credits { position: relative; height: 100vh; height: 100svh; min-height: 600px; max-height: 860px; overflow: hidden; color: #f3ede6; background: #111; }
+.credits { position: relative; width: 100%; aspect-ratio: 9 / 16; overflow: hidden; color: #f3ede6; background: #111; }
 .credits-bg { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: center 12%; filter: brightness(.55) saturate(.85); transform: scale(1.06); transition: transform 6s ease-out; }
 .credits.in .credits-bg { transform: scale(1); }
 .credits-shade { position: absolute; inset: 0; background: linear-gradient(180deg, rgba(0,0,0,.55) 0%, rgba(0,0,0,.1) 45%, rgba(0,0,0,.65) 100%); }
