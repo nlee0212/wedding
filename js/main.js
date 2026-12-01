@@ -353,26 +353,42 @@
     nm.placeholder = "이름"; nm.maxLength = 10; nm.value = store.get("cmt-name") || "";
     tx.placeholder = "댓글 달기…"; tx.maxLength = 60; send.type = "submit";
     form.appendChild(nm); form.appendChild(tx); form.appendChild(send);
-    cmt.addEventListener("click", function () { (nm.value ? tx : nm).focus(); });
+    cmt.addEventListener("click", function () { (nm.value ? tx : nm).focus({ preventScroll: true }); }); // 화면 이동은 키보드가 뜰 때 부드럽게
     // '게시'를 눌러도 입력칸 포커스가 유지되게 (포커스가 버튼으로 가면 키보드가 닫히며 화면이 튐)
     send.addEventListener("mousedown", function (e) { e.preventDefault(); });
     send.addEventListener("touchstart", function (e) { if (document.activeElement === tx || document.activeElement === nm) { e.preventDefault(); form.requestSubmit ? form.requestSubmit() : send.click(); } }, { passive: false });
-    // 댓글 목록이 바뀌어도 입력칸이 화면의 같은 자리에 있도록 한 번만 스크롤을 맞춤 (화면을 붙잡지 않음)
-    // 키보드를 올렸다 내리면 휴대폰이 화면을 엉뚱한 곳으로 옮겨 둠 → 키보드가 내려가면
-    // 입력칸을 누르기 전 화면에 있던 자리로 되돌림 (댓글이 늘어 목록이 길어져도 입력칸 기준)
-    var focusTop = null, blurTimer = null;
+    // 키보드가 올라오고 내려갈 때 화면을 부드럽게 옮김
+    // - 올라올 때: 입력칸이 키보드 바로 위에 오도록 스르륵 스크롤
+    // - 내려갈 때: 입력칸을 누르기 전 화면에 있던 자리로 스르륵 되돌림 (이름 ↔ 댓글 칸 이동은 무시)
+    var vv = window.visualViewport, focusTop = null, blurTimer = null, kbOpen = false;
+    var smooth = function (d) { if (Math.abs(d) > 2) window.scrollBy({ top: d, behavior: "smooth" }); };
+    var onVV = function () {
+      if (!vv) return;
+      var open = vv.height < window.innerHeight * 0.8 || vv.height < screen.height * 0.6;
+      if (open && !kbOpen && form.contains(document.activeElement)) {
+        // 키보드가 올라옴 → 입력칸 아래쪽을 보이는 화면 맨 아래에서 16px 위로
+        var r = form.getBoundingClientRect(), bottom = vv.offsetTop + vv.height - 16;
+        if (r.bottom > bottom || r.top < vv.offsetTop + 60) smooth(r.bottom - bottom);
+      }
+      if (!open && kbOpen && focusTop !== null && !form.contains(document.activeElement)) {
+        smooth(form.getBoundingClientRect().top - focusTop); focusTop = null;
+      }
+      kbOpen = open;
+    };
     form.addEventListener("focusin", function () {
       clearTimeout(blurTimer);
       if (focusTop === null) focusTop = form.getBoundingClientRect().top;
+      if (vv) vv.addEventListener("resize", onVV);
     });
     form.addEventListener("focusout", function () {
       clearTimeout(blurTimer);
+      // visualViewport 를 못 쓰거나 키보드 크기 변화가 안 잡히는 경우를 위한 대비
       blurTimer = setTimeout(function () {
-        if (form.contains(document.activeElement) || focusTop === null) return; // 이름 ↔ 댓글 칸 이동은 무시
-        var d = form.getBoundingClientRect().top - focusTop;
-        focusTop = null;
-        if (Math.abs(d) > 2) window.scrollBy(0, d);
-      }, 350); // 키보드가 다 내려간 뒤
+        if (form.contains(document.activeElement)) return;
+        if (focusTop !== null) { smooth(form.getBoundingClientRect().top - focusTop); focusTop = null; }
+        if (vv) vv.removeEventListener("resize", onVV);
+        kbOpen = false;
+      }, 700);
     });
     var keepPlace = function (fn) {
       var before = form.getBoundingClientRect().top;
@@ -764,7 +780,6 @@
       var sc = Math.max(pw / im.naturalWidth, ph / im.naturalHeight), sw = pw / sc, sh = ph / sc;
       var fy = W.infoImageY != null ? W.infoImageY : 0.3; // 사진을 위아래 어디서 자를지 (0 = 맨 위 ~ 1 = 맨 아래)
       x.drawImage(im, (im.naturalWidth - sw) / 2, (im.naturalHeight - sh) * fy, sw, sh, m, py, pw, ph);
-      x.strokeStyle = "rgba(0,0,0,.08)"; x.lineWidth = 2; x.strokeRect(m + 1, py + 1, pw - 2, ph - 2); // 밝은 하늘이 배경과 섞이지 않게 얇은 테두리
       var y0 = py + ph;
       x.fillStyle = ink; x.font = "600 19px " + EN;
       spaced("WE INVITE YOU TO THE CEREMONY", m, y0 + 42, 3, "left");
