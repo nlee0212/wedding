@@ -760,7 +760,7 @@
       spaced("TO BE WED", Wd / 2, 82, 4, "center");
       spaced(tm, Wd - m, 82, 2, "right");
       // 사진
-      var py = 112, pw = Wd - 2 * m, ph = 1150;
+      var py = 112, pw = Wd - 2 * m, ph = 1260;
       var sc = Math.max(pw / im.naturalWidth, ph / im.naturalHeight), sw = pw / sc, sh = ph / sc;
       var fy = W.infoImageY != null ? W.infoImageY : 0.3; // 사진을 위아래 어디서 자를지 (0 = 맨 위 ~ 1 = 맨 아래)
       x.drawImage(im, (im.naturalWidth - sw) / 2, (im.naturalHeight - sh) * fy, sw, sh, m, py, pw, ph);
@@ -780,14 +780,11 @@
       x.fillStyle = ink; x.textAlign = "right"; x.font = "400 104px " + EN;
       x.fillText(EN_MON[M].slice(0, 3), Wd - m, y0 + 176);
       x.fillText(String(D), Wd - m - 44, y0 + 280);
-      // ( Dear      )
-      x.textAlign = "left"; x.fillStyle = "#5a534d"; x.font = "60px Parisienne";
-      x.fillText("( Dear", m, y0 + 400); x.fillText(")", m + 420, y0 + 400);
       // 이름
       var names = W.infoNames || (W.groom.en + " & " + W.bride.en).toUpperCase();
       x.fillStyle = ink; var fs = 80;
       do { x.font = "400 " + fs + "px " + EN; fs -= 2; } while (x.measureText(names).width + 3 * names.length > pw && fs > 40);
-      spaced(names, Wd / 2, y0 + 530, 3, "center");
+      spaced(names, Wd / 2, y0 + 420, 3, "center");
       // 주소(링크)
       x.fillStyle = "#a39a90"; x.font = "600 22px " + EN;
       spaced(shareUrl.replace(/^https?:\/\//, "").replace(/\/$/, "").toUpperCase(), Wd / 2, Ht - 48, 4, "center");
