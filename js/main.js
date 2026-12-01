@@ -764,6 +764,7 @@
       var sc = Math.max(pw / im.naturalWidth, ph / im.naturalHeight), sw = pw / sc, sh = ph / sc;
       var fy = W.infoImageY != null ? W.infoImageY : 0.3; // 사진을 위아래 어디서 자를지 (0 = 맨 위 ~ 1 = 맨 아래)
       x.drawImage(im, (im.naturalWidth - sw) / 2, (im.naturalHeight - sh) * fy, sw, sh, m, py, pw, ph);
+      x.strokeStyle = "rgba(0,0,0,.08)"; x.lineWidth = 2; x.strokeRect(m + 1, py + 1, pw - 2, ph - 2); // 밝은 하늘이 배경과 섞이지 않게 얇은 테두리
       var y0 = py + ph;
       x.fillStyle = ink; x.font = "600 19px " + EN;
       spaced("WE INVITE YOU TO THE CEREMONY", m, y0 + 42, 3, "left");
