@@ -439,6 +439,12 @@ button { font-family: inherit; color: inherit; }
 body.feed-open > main.page, body.feed-open .bgm-btn, body.feed-open .bgm-hint, body.feed-open .bgm-banner { display: none !important; }
 .feed-bar { position: sticky; top: 0; z-index: 2; display: flex; align-items: center; gap: 6px; height: 48px; padding: 0 8px; background: rgba(252, 250, 246, .92); backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); border-bottom: 1px solid var(--line); font-weight: 700; font-size: 15px; }
 .feed-bar button { width: 36px; height: 36px; border: 0; background: none; font-size: 30px; line-height: 1; cursor: pointer; color: var(--ink); }
+/* 피드 안 음악 버튼 (본문 음악 버튼은 피드가 열리면 숨겨지므로) */
+.feed-bar .feed-bgm { margin-left: auto; width: 36px; height: 36px; border-radius: 50%; display: flex; align-items: center; justify-content: center; color: var(--ink-soft); }
+.feed-bgm svg { width: 22px; height: 22px; }
+.feed-bgm .ic-on { display: none; }
+.feed-bgm.playing .ic-on { display: block; }
+.feed-bgm.playing .ic-off { display: none; }
 .post { padding-bottom: 18px; border-bottom: 1px solid var(--line); }
 .post-head { display: flex; align-items: center; gap: 10px; padding: 10px 12px; }
 .post-head .avatar { width: 34px; height: 34px; border-radius: 50%; object-fit: cover; box-shadow: 0 0 0 2px var(--bg), 0 0 0 3.5px var(--rose); }

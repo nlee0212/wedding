@@ -17,7 +17,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,600;1,400;1,600&family=Parisienne&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="css/style.css?v=20261202a" />
+  <link rel="stylesheet" href="css/style.css?v=20261202b" />
 </head>
 <body>
 <main class="page">
@@ -265,6 +265,10 @@
   <div class="feed-bar">
     <button id="feedBack" type="button" aria-label="갤러리로 돌아가기">‹</button>
     <span>Gallery</span>
+    <button class="feed-bgm" id="feedBgm" type="button" aria-label="배경음악 켜기/끄기" hidden>
+      <svg viewBox="0 0 24 24" class="ic-on"><path d="M4 9v6h4l5 4V5L8 9H4z" fill="currentColor"/><path d="M16 8.5a5 5 0 010 7M18.5 6a8.5 8.5 0 010 12" stroke="currentColor" stroke-width="1.8" fill="none" stroke-linecap="round"/></svg>
+      <svg viewBox="0 0 24 24" class="ic-off"><path d="M4 9v6h4l5 4V5L8 9H4z" fill="currentColor"/><path d="M16.5 9.5l5 5m0-5l-5 5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
+    </button>
   </div>
   <div id="feedList"></div>
 </div>
@@ -285,7 +289,7 @@
 </div>
 <div class="toast" id="toast" role="status"></div>
 
-<script src="js/config.js?v=20261202a"></script>
-<script src="js/main.js?v=20261202a"></script>
+<script src="js/config.js?v=20261202b"></script>
+<script src="js/main.js?v=20261202b"></script>
 </body>
 </html>
