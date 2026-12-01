@@ -845,8 +845,10 @@
   var audio = $("#bgm"), bgmBtn = $("#bgmBtn"), userMuted = false;
   var bannerShown = false;
   var bgmHint = $("#bgmHint");
+  var feedBgm = $("#feedBgm");
   function setPlaying(on) {
     bgmBtn.classList.toggle("playing", on);
+    feedBgm.classList.toggle("playing", on);
     if (on) bgmHint.hidden = true;
     // 처음 재생될 때 한 번만 위쪽에 안내 띠를 보여 줌
     if (on && !bannerShown) {
@@ -892,6 +894,9 @@
       userMuted = false; stopUnlock(); bgmHint.hidden = true;
       audio.play().catch(function () {});
     });
+    // 피드 위쪽 막대의 음악 버튼 = 본문 음악 버튼과 똑같이 동작
+    audio.addEventListener("canplay", function () { feedBgm.hidden = false; }, { once: true });
+    feedBgm.addEventListener("click", function (e) { e.stopPropagation(); bgmBtn.click(); });
     bgmBtn.addEventListener("click", function (e) {
       e.stopPropagation();
       if (audio.paused) { userMuted = false; stopUnlock(); audio.play().catch(function () {}); }
