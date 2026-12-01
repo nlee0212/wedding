@@ -98,12 +98,11 @@ window.WEDDING = {
   // 첫 화면에서 참석 여부 팝업 자동으로 띄우기
   rsvpPopup: true,
 
-  // 계좌번호 — 전부 TEMP
+  // 계좌번호 (신랑 어머니 계좌는 넣지 않기로 함). bank 가 TEMP 로 시작하는 항목은 화면에서 숨김
   accounts: {
     groom: [
       { role: "신랑", name: "김용현", bank: "토스뱅크", number: "1000-1895-7946" },
       { role: "아버지", name: "김웅수", bank: "신한은행", number: "611-04-253365" },
-      { role: "어머니", name: "이은영", bank: "TEMP은행", number: "000-0000-0000-03" },
     ],
     bride: [
       { role: "신부", name: "이나연", bank: "하나은행", number: "620-185709-695" },
