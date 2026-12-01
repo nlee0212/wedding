@@ -731,44 +731,66 @@
   function loadImg(src) {
     return new Promise(function (res, rej) { var im = new Image(); im.onload = function () { res(im); }; im.onerror = rej; im.src = src; });
   }
+  // 예식 정보 이미지: 흰 사진 카드 한 장 (위: 날짜·TO BE WED·시간 / 사진 / 아래: 예식 정보 + 큰 날짜 + 이름)
   function buildInfoImage() {
-    var cs = getComputedStyle(document.documentElement);
-    var accent = cs.getPropertyValue("--rose").trim() || "#8f735c";
-    var bg = cs.getPropertyValue("--bg").trim() || "#fcfaf6";
+    var EN = '"Cormorant Garamond"', KO = "Eulyoo1945";
     return Promise.all([
       loadImg(W.infoImage || W.cover),
-      document.fonts.load("700 60px Eulyoo1945"), document.fonts.load("400 40px Eulyoo1945"), document.fonts.load("80px Parisienne"),
-    ]).then(function (r) {
-      var im = r[0], Wd = 1080, Ht = 1920, c = document.createElement("canvas");
+    ].concat(["400 40px " + EN, "600 40px " + EN, "400 40px " + KO, "60px Parisienne"].map(function (f) {
+      return document.fonts.load(f).catch(function () {}); // 글씨체 하나 못 불러와도 이미지는 만들기
+    }))).then(function (r) {
+      var im = r[0], Wd = 1080, Ht = 1920, m = 64, c = document.createElement("canvas");
       c.width = Wd; c.height = Ht;
       var x = c.getContext("2d");
-      x.fillStyle = bg; x.fillRect(0, 0, Wd, Ht);
-      // 사진 (위쪽 1100px, 가운데 맞춰 자르기)
-      var ph = 1200, s = Math.max(Wd / im.naturalWidth, ph / im.naturalHeight);
-      var sw = Wd / s, sh = ph / s;
-      // infoImageY: 사진을 위아래 어디서 자를지 (0 = 맨 위, 1 = 맨 아래). 얼굴이 사진 칸 가운데쯤 오게 조절
-      var fy = W.infoImageY != null ? W.infoImageY : 0.12;
-      x.drawImage(im, (im.naturalWidth - sw) / 2, (im.naturalHeight - sh) * fy, sw, sh, 0, 0, Wd, ph);
-      // 사진 아래를 배경색으로 자연스럽게 (투명→배경색, 같은 색이라 회색 띠 없음)
-      var hx = /^#?([0-9a-f]{6})$/i.exec(bg), rgb = hx ? [0, 2, 4].map(function (k) { return parseInt(hx[1].substr(k, 2), 16); }).join(",") : "252,250,246";
-      var gr = x.createLinearGradient(0, ph - 300, 0, ph);
-      gr.addColorStop(0, "rgba(" + rgb + ",0)"); gr.addColorStop(1, "rgba(" + rgb + ",1)");
-      x.fillStyle = gr; x.fillRect(0, ph - 300, Wd, 300);
-      ph += 60;
-      x.textAlign = "center";
-      x.fillStyle = accent; x.font = "86px Parisienne";
-      x.fillText(W.groom.en + " & " + W.bride.en, Wd / 2, ph + 40);
-      x.fillStyle = "#333"; x.font = "700 56px Eulyoo1945";
-      x.fillText(W.groom.name + "  ·  " + W.bride.name, Wd / 2, ph + 160);
-      x.strokeStyle = accent; x.lineWidth = 2; x.beginPath(); x.moveTo(Wd / 2 - 60, ph + 205); x.lineTo(Wd / 2 + 60, ph + 205); x.stroke();
-      x.font = "400 44px Eulyoo1945"; x.fillStyle = "#333";
-      x.fillText(W.dateKo, Wd / 2, ph + 290);
-      x.font = "700 44px Eulyoo1945"; x.fillText(v.name + " " + v.hall, Wd / 2, ph + 365);
-      x.font = "400 34px Eulyoo1945"; x.fillStyle = "#777";
-      x.fillText(v.address, Wd / 2, ph + 440);
-      x.fillText("2호선 · 수인분당선 선릉역 1번 출구 앞" + (v.tel ? "  |  " + v.tel : ""), Wd / 2, ph + 495);
-      x.font = "400 28px Eulyoo1945"; x.fillStyle = accent;
-      x.fillText(shareUrl.replace(/^https?:\/\//, ""), Wd / 2, Ht - 70);
+      var ink = "#211e1b", soft = "#6f6760";
+      // 글자 사이를 띄워서 쓰기 (align: left / center / right)
+      var spaced = function (t, px, y, sp, align) {
+        var ch = t.split(""), w = sp * (ch.length - 1);
+        ch.forEach(function (k) { w += x.measureText(k).width; });
+        if (align === "center") px -= w / 2; else if (align === "right") px -= w;
+        x.textAlign = "left";
+        ch.forEach(function (k) { x.fillText(k, px, y); px += x.measureText(k).width + sp; });
+      };
+      x.fillStyle = "#fbfaf7"; x.fillRect(0, 0, Wd, Ht);
+      // 맨 위 한 줄
+      var MON3 = EN_MON[M].slice(0, 3).toUpperCase();
+      var hh = (h % 12) || 12, ampm = h < 12 ? "AM" : "PM", tm = hh + ":" + pad(mi) + " " + ampm;
+      x.fillStyle = ink; x.font = "600 25px " + EN;
+      spaced(D + " " + MON3 + " " + Y, m, 82, 2, "left");
+      spaced("TO BE WED", Wd / 2, 82, 4, "center");
+      spaced(tm, Wd - m, 82, 2, "right");
+      // 사진
+      var py = 112, pw = Wd - 2 * m, ph = 1150;
+      var sc = Math.max(pw / im.naturalWidth, ph / im.naturalHeight), sw = pw / sc, sh = ph / sc;
+      var fy = W.infoImageY != null ? W.infoImageY : 0.3; // 사진을 위아래 어디서 자를지 (0 = 맨 위 ~ 1 = 맨 아래)
+      x.drawImage(im, (im.naturalWidth - sw) / 2, (im.naturalHeight - sh) * fy, sw, sh, m, py, pw, ph);
+      var y0 = py + ph;
+      x.fillStyle = ink; x.font = "600 19px " + EN;
+      spaced("WE INVITE YOU TO THE CEREMONY", m, y0 + 42, 3, "left");
+      x.fillStyle = "#d9d2c7"; x.fillRect(m, y0 + 68, pw, 2);
+      // 왼쪽: 예식 정보
+      x.textAlign = "left"; x.fillStyle = ink;
+      x.font = "600 42px " + EN; spaced("WEDDING DAY!", m, y0 + 140, 1, "left");
+      x.font = "400 36px " + EN; x.textAlign = "left";
+      x.fillText(Y + ". " + (M + 1) + ". " + D + ".  " + EN_DOW[dow].toUpperCase() + "  " + tm, m, y0 + 194);
+      x.font = "400 31px " + KO; x.fillText(v.name + " " + v.hall, m, y0 + 248);
+      x.fillStyle = soft; x.font = "400 25px " + KO;
+      x.fillText(v.address.replace(/\s*샹제리제센터.*$/, "") + " · 선릉역 1번 출구 앞", m, y0 + 292);
+      // 오른쪽: 큰 날짜
+      x.fillStyle = ink; x.textAlign = "right"; x.font = "400 104px " + EN;
+      x.fillText(EN_MON[M].slice(0, 3), Wd - m, y0 + 176);
+      x.fillText(String(D), Wd - m - 44, y0 + 280);
+      // ( Dear      )
+      x.textAlign = "left"; x.fillStyle = "#5a534d"; x.font = "60px Parisienne";
+      x.fillText("( Dear", m, y0 + 400); x.fillText(")", m + 420, y0 + 400);
+      // 이름
+      var names = W.infoNames || (W.groom.en + " & " + W.bride.en).toUpperCase();
+      x.fillStyle = ink; var fs = 80;
+      do { x.font = "400 " + fs + "px " + EN; fs -= 2; } while (x.measureText(names).width + 3 * names.length > pw && fs > 40);
+      spaced(names, Wd / 2, y0 + 530, 3, "center");
+      // 주소(링크)
+      x.fillStyle = "#a39a90"; x.font = "600 22px " + EN;
+      spaced(shareUrl.replace(/^https?:\/\//, "").replace(/\/$/, "").toUpperCase(), Wd / 2, Ht - 48, 4, "center");
       return new Promise(function (res) { c.toBlob(res, "image/jpeg", 0.92); });
     });
   }
