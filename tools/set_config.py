@@ -47,10 +47,9 @@ def main():
     print("\n💳 계좌번호 입력 (Enter = 그대로, 은행에 '-' = 이 계좌 빼기)\n")
     replacements = []  # (start, end, new_text)
     changes = []
-    side = "신랑측"
-    for i, m in enumerate(accounts):
-        if i == 3:
-            side = "신부측"
+    bride_at = src.index("bride: [")  # 계좌 수가 바뀌어도 신랑/신부 측을 정확히 나누기 위해 위치로 판단
+    for m in accounts:
+        side = "신부측" if m.start() > bride_at else "신랑측"
         who = f"{side} {m['role']} {m['name']}"
         print(f"[{who}]")
         bank = ask("은행", "" if m["bank"].startswith("TEMP") else m["bank"])

@@ -650,7 +650,7 @@
   // ── 계좌 ──
   $$(".acc-card").forEach(function (card) {
     var inner = el("div", "acc-inner");
-    // 아직 TEMP 인 계좌는 숨김 (번호를 채우면 자동으로 보임). 한 측이 전부 비면 그 카드도 숨김
+    // 은행·번호가 비었거나 TEMP 인 계좌는 숨김 (번호를 채우면 자동으로 보임). 한 측이 전부 비면 그 카드도 숨김
     var list = W.accounts[card.dataset.side].filter(function (a) { return a.bank && !/^TEMP/.test(a.bank) && a.number; });
     if (!list.length) { card.hidden = true; return; }
     list.forEach(function (a) {
