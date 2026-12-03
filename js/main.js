@@ -271,14 +271,48 @@
     post.querySelector(".likes").appendChild(el("b", null, n));
     post.querySelector(".likes").append("개");
     var list = feedData.comments[id] || [];
-    var ul = post.querySelector(".cmts"), all = post.classList.contains("all");
+    var ul = post.querySelector(".cmts");
     ul.innerHTML = "";
-    if (list.length > 2 && !all) {
+    if (list.length > 2) {
       var more = el("li", "cmt-more", "댓글 " + list.length + "개 모두 보기");
-      more.addEventListener("click", function () { post.classList.add("all"); updatePost(post); });
+      more.addEventListener("click", function () { openSheet(post, false); });
       ul.appendChild(more);
     }
-    (all ? list : list.slice(-2)).forEach(function (c) {
+    list.slice(-2).forEach(function (c) {
+      var li = el("li", c.pending ? "pending" : null);
+      li.appendChild(el("b", null, c.name));
+      li.append(" " + c.text);
+      ul.appendChild(li);
+    });
+  }
+
+  // ── 댓글 창 (아래에서 올라오는 창, 인스타 방식) ──
+  // 피드 한가운데서 입력하면 키보드가 열리고 닫힐 때마다 휴대폰이 페이지를 제멋대로 옮겨서,
+  // 댓글은 따로 올라오는 창에서 씀. 창이 떠 있는 동안 뒤의 피드는 그 자리에 고정 → 닫으면 보던 자리 그대로
+  var sheetBg = el("div", "sheet-bg"), sheet = el("div", "sheet");
+  sheetBg.hidden = sheet.hidden = true;
+  sheet.setAttribute("role", "dialog"); sheet.setAttribute("aria-label", "댓글");
+  sheet.innerHTML = '<div class="sheet-head"><span class="sheet-grab"></span><b>댓글</b><button type="button" class="sheet-x" aria-label="닫기">&times;</button></div>' +
+    '<ul class="sheet-list"></ul>' +
+    '<form class="cmt-form sheet-form"><input class="s-nm" placeholder="이름" maxlength="10" autocomplete="off"><input class="s-tx" placeholder="댓글 달기…" maxlength="60" autocomplete="off"><button type="submit">게시</button></form>';
+  document.body.appendChild(sheetBg); document.body.appendChild(sheet);
+  var sList = sheet.querySelector(".sheet-list"), sForm = sheet.querySelector("form");
+  var sNm = sheet.querySelector(".s-nm"), sTx = sheet.querySelector(".s-tx"), sSend = sForm.querySelector("button");
+  var sheetPost = null, lockY = 0, vv = window.visualViewport;
+  // 창 위치·높이는 '지금 보이는 화면'(키보드 뺀 영역)에 맞춤: 평소엔 화면의 72%, 키보드가 올라오면 보이는 화면 꽉 차게
+  function placeSheet() {
+    var h = vv ? vv.height : window.innerHeight, top = vv ? vv.offsetTop : 0;
+    var kb = window.innerHeight - h > 120;
+    var sh = Math.round(kb ? h - 8 : Math.min(h * 0.72, h - 40));
+    sheet.style.height = sh + "px";
+    sheet.style.top = Math.round(top + h - sh) + "px";
+  }
+  function renderSheet(toBottom) {
+    if (!sheetPost) return;
+    var post = sheetPost, list = feedData.comments[post.dataset.id] || [];
+    sList.innerHTML = "";
+    if (!list.length) sList.appendChild(el("li", "sheet-empty", "첫 댓글을 남겨 주세요 🤍"));
+    list.forEach(function (c) {
       var li = el("li", c.pending ? "pending" : null);
       li.appendChild(el("b", null, c.name));
       li.append(" " + c.text);
@@ -294,8 +328,7 @@
             .then(function () {
               var i = list.indexOf(c);
               if (i >= 0) list.splice(i, 1);
-              updatePost(post);
-              updateBadges();
+              renderSheet(); updatePost(post); updateBadges();
               toast("댓글이 삭제되었습니다");
             })
             .catch(function (er) {
@@ -305,9 +338,81 @@
         });
         li.appendChild(del);
       }
-      ul.appendChild(li);
+      sList.appendChild(li);
     });
+    if (toBottom) sList.scrollTop = sList.scrollHeight;
   }
+  function openSheet(post, typing) {
+    sheetPost = post;
+    if (!sNm.value) sNm.value = store.get("cmt-name") || "";
+    renderSheet(true);
+    if (sheet.hidden) {
+      lockY = window.scrollY;
+      document.body.style.top = -lockY + "px";
+      document.body.classList.add("sheet-lock"); // 뒤 페이지 고정
+      sheetBg.hidden = sheet.hidden = false;
+      placeSheet();
+      void sheet.offsetWidth;
+      sheet.classList.add("open"); sheetBg.classList.add("open");
+      if (vv) { vv.addEventListener("resize", placeSheet); vv.addEventListener("scroll", placeSheet); }
+      window.addEventListener("resize", placeSheet);
+      try { history.pushState({ feed: 1, sheet: 1 }, ""); } catch (e) {}
+    }
+    // 키보드는 누른 그 순간에 포커스해야 뜸 (아이폰). 페이지는 고정돼 있어서 화면이 끌려가지 않음
+    if (typing) (sNm.value ? sTx : sNm).focus({ preventScroll: true });
+  }
+  function closeSheet(fromPop) {
+    if (sheet.hidden) return;
+    if (sheet.contains(document.activeElement)) document.activeElement.blur();
+    sheet.classList.remove("open"); sheetBg.classList.remove("open");
+    sheetBg.hidden = sheet.hidden = true;
+    if (vv) { vv.removeEventListener("resize", placeSheet); vv.removeEventListener("scroll", placeSheet); }
+    window.removeEventListener("resize", placeSheet);
+    document.body.classList.remove("sheet-lock");
+    document.body.style.top = "";
+    window.scrollTo({ top: lockY, behavior: "instant" }); // 보던 자리 그대로
+    if (sheetPost) updatePost(sheetPost);
+    if (!fromPop && history.state && history.state.sheet) history.back();
+  }
+  sheetBg.addEventListener("click", function () { closeSheet(); });
+  sheet.querySelector(".sheet-x").addEventListener("click", function () { closeSheet(); });
+  // '게시'를 눌러도 입력칸 포커스가 유지되게 (키보드가 닫혔다 열리며 창이 출렁이지 않게)
+  sSend.addEventListener("mousedown", function (e) { e.preventDefault(); });
+  sSend.addEventListener("touchstart", function (e) { if (document.activeElement === sTx || document.activeElement === sNm) { e.preventDefault(); sForm.requestSubmit ? sForm.requestSubmit() : sSend.click(); } }, { passive: false });
+  var sending = false;
+  sForm.addEventListener("submit", function (e) {
+    e.preventDefault();
+    if (sending || !sheetPost) return;
+    var post = sheetPost, id = post.dataset.id;
+    var name = sNm.value.trim(), text = sTx.value.trim();
+    if (!name) { sNm.focus(); return toast("이름을 입력해 주세요"); }
+    if (!text) { sTx.focus(); return; }
+    if (!W.appsScriptUrl) return toast("아직 서버가 연결되지 않았어요");
+    store.set("cmt-name", name);
+    sending = true;
+    // 바로 보여 주고(흐리게), 서버 저장이 끝나면 진하게
+    var mine = { name: name, text: text, pending: true };
+    var list = (feedData.comments[id] = feedData.comments[id] || []);
+    list.push(mine);
+    sTx.value = "";
+    renderSheet(true); updatePost(post); updateBadges();
+    callScript({ type: "feed_comment", id: id, name: name, text: text, device: deviceId })
+      .then(function (res) {
+        var i = list.indexOf(mine);
+        if (i >= 0) list[i] = res.item || { name: name, text: text };
+        if (sheetPost === post) renderSheet(true);
+        updatePost(post);
+      })
+      .catch(function () {
+        var i = list.indexOf(mine);
+        if (i >= 0) list.splice(i, 1);
+        if (!sTx.value) sTx.value = text;
+        if (sheetPost === post) renderSheet();
+        updatePost(post); updateBadges();
+        toast("댓글을 남기지 못했어요");
+      })
+      .finally(function () { sending = false; });
+  });
   function toggleLike(post, forceOn) {
     var id = post.dataset.id, on = !liked[id];
     if (forceOn && liked[id]) return;
@@ -330,6 +435,8 @@
     head.appendChild(el("span", "post-n", (i + 1) + " / " + total));
     var box = el("div", "post-img"), im = el("img"), burst = el("span", "burst");
     im.src = full(id); im.loading = i < 2 ? "eager" : "lazy"; im.alt = "사진 " + (i + 1);
+    var ratio = window.PHOTO_RATIO && window.PHOTO_RATIO[id];
+    if (ratio) box.style.aspectRatio = String(ratio); // 사진이 오기 전에도 높이가 정해져 있어서 화면이 튀지 않음
     burst.innerHTML = HEART;
     box.appendChild(im); box.appendChild(burst);
     // 사진 두 번 탭 → 하트
@@ -349,85 +456,11 @@
     like.addEventListener("click", function () { toggleLike(post); });
     act.appendChild(like); act.appendChild(cmt);
     var likes = el("p", "likes"), ul = el("ul", "cmts");
-    var form = el("form", "cmt-form"), nm = el("input"), tx = el("input"), send = el("button", null, "게시");
-    nm.placeholder = "이름"; nm.maxLength = 10; nm.value = store.get("cmt-name") || "";
-    tx.placeholder = "댓글 달기…"; tx.maxLength = 60; send.type = "submit";
-    form.appendChild(nm); form.appendChild(tx); form.appendChild(send);
-    cmt.addEventListener("click", function () { (nm.value ? tx : nm).focus({ preventScroll: true }); }); // 화면 이동은 키보드가 뜰 때 부드럽게
-    // '게시'를 눌러도 입력칸 포커스가 유지되게 (포커스가 버튼으로 가면 키보드가 닫히며 화면이 튐)
-    send.addEventListener("mousedown", function (e) { e.preventDefault(); });
-    send.addEventListener("touchstart", function (e) { if (document.activeElement === tx || document.activeElement === nm) { e.preventDefault(); form.requestSubmit ? form.requestSubmit() : send.click(); } }, { passive: false });
-    // 키보드가 올라오고 내려갈 때 화면을 부드럽게 옮김
-    // - 올라올 때: 입력칸이 키보드 바로 위에 오도록 스르륵 스크롤
-    // - 내려갈 때: 입력칸을 누르기 전 화면에 있던 자리로 스르륵 되돌림 (이름 ↔ 댓글 칸 이동은 무시)
-    var vv = window.visualViewport, focusTop = null, blurTimer = null, kbOpen = false;
-    var smooth = function (d) { if (Math.abs(d) > 2) window.scrollBy({ top: d, behavior: "smooth" }); };
-    var onVV = function () {
-      if (!vv) return;
-      var open = vv.height < window.innerHeight * 0.8 || vv.height < screen.height * 0.6;
-      if (open && !kbOpen && form.contains(document.activeElement)) {
-        // 키보드가 올라옴 → 입력칸 아래쪽을 보이는 화면 맨 아래에서 16px 위로
-        var r = form.getBoundingClientRect(), bottom = vv.offsetTop + vv.height - 16;
-        if (r.bottom > bottom || r.top < vv.offsetTop + 60) smooth(r.bottom - bottom);
-      }
-      if (!open && kbOpen && focusTop !== null && !form.contains(document.activeElement)) {
-        smooth(form.getBoundingClientRect().top - focusTop); focusTop = null;
-      }
-      kbOpen = open;
-    };
-    form.addEventListener("focusin", function () {
-      clearTimeout(blurTimer);
-      if (focusTop === null) focusTop = form.getBoundingClientRect().top;
-      if (vv) vv.addEventListener("resize", onVV);
-    });
-    form.addEventListener("focusout", function () {
-      clearTimeout(blurTimer);
-      // visualViewport 를 못 쓰거나 키보드 크기 변화가 안 잡히는 경우를 위한 대비
-      blurTimer = setTimeout(function () {
-        if (form.contains(document.activeElement)) return;
-        if (focusTop !== null) { smooth(form.getBoundingClientRect().top - focusTop); focusTop = null; }
-        if (vv) vv.removeEventListener("resize", onVV);
-        kbOpen = false;
-      }, 700);
-    });
-    var keepPlace = function (fn) {
-      var before = form.getBoundingClientRect().top;
-      fn();
-      var d = form.getBoundingClientRect().top - before;
-      if (Math.abs(d) > 1) window.scrollBy(0, d);
-    };
-    var sending = false;
-    form.addEventListener("submit", function (e) {
-      e.preventDefault();
-      if (sending) return;
-      var name = nm.value.trim(), text = tx.value.trim();
-      if (!name) { nm.focus(); return toast("이름을 입력해 주세요"); }
-      if (!text) { tx.focus(); return; }
-      if (!W.appsScriptUrl) return toast("아직 서버가 연결되지 않았어요");
-      store.set("cmt-name", name);
-      sending = true;
-      // 바로 화면에 보여 주고(흐리게), 서버 저장이 끝나면 진하게
-      var mine = { name: name, text: text, pending: true };
-      var list = (feedData.comments[id] = feedData.comments[id] || []);
-      list.push(mine);
-      tx.value = "";
-      keepPlace(function () { post.classList.add("all"); updatePost(post); updateBadges(); });
-      callScript({ type: "feed_comment", id: id, name: name, text: text, device: deviceId })
-        .then(function (res) {
-          var i = list.indexOf(mine);
-          if (i >= 0) list[i] = res.item || { name: name, text: text };
-          keepPlace(function () { updatePost(post); });
-        })
-        .catch(function () {
-          var i = list.indexOf(mine);
-          if (i >= 0) list.splice(i, 1);
-          if (!tx.value) tx.value = text;
-          keepPlace(function () { updatePost(post); updateBadges(); });
-          toast("댓글을 남기지 못했어요");
-        })
-        .finally(function () { sending = false; });
-    });
-    [head, box, act, likes, ul, form].forEach(function (n) { post.appendChild(n); });
+    var openRow = el("button", "cmt-open", "댓글 달기…");
+    openRow.type = "button";
+    cmt.addEventListener("click", function () { openSheet(post, true); });
+    openRow.addEventListener("click", function () { openSheet(post, true); });
+    [head, box, act, likes, ul, openRow].forEach(function (n) { post.appendChild(n); });
     updatePost(post);
     return post;
   }
@@ -462,7 +495,10 @@
   // 페이지를 열자마자 하트·댓글 수를 미리 불러와 썸네일에 표시 (서버 응답이 1~2초 걸려서)
   loadFeed();
   // 휴대폰 '뒤로가기'로도 피드가 닫히게
-  window.addEventListener("popstate", function () { if (feedOpen) closeFeed(); });
+  window.addEventListener("popstate", function () {
+    if (!sheet.hidden) return closeSheet(true);
+    if (feedOpen && !(history.state && history.state.feed)) closeFeed();
+  });
 
   function openLb(idx) {
     cur = (idx + G.length) % G.length;
