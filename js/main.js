@@ -131,9 +131,9 @@
 
   // ── 갤러리 + 라이트박스 ──
   var g = $("#gallery"), lb = $("#lightbox"), lbImg = lb.querySelector("img"), cur = 0;
-  // ?v=8: 사진 파일을 같은 이름으로 바꿔 넣었을 때 휴대폰에 남은 예전 사진 대신 새 사진을 받게 함 (사진을 교체하면 숫자 올리기)
-  var full = function (id) { return /\//.test(id) ? id : "images/gallery/full/" + id + ".jpg?v=8"; };
-  var thumb = function (id) { return /\//.test(id) ? id : "images/gallery/thumb/" + id + ".jpg?v=8"; };
+  // ?v=9: 사진 파일을 같은 이름으로 바꿔 넣었을 때 휴대폰에 남은 예전 사진 대신 새 사진을 받게 함 (사진을 교체하면 숫자 올리기)
+  var full = function (id) { return /\//.test(id) ? id : "images/gallery/full/" + id + ".jpg?v=9"; };
+  var thumb = function (id) { return /\//.test(id) ? id : "images/gallery/thumb/" + id + ".jpg?v=9"; };
   // 테마 목록 (예전처럼 번호 배열만 넣어도 동작)
   var themes = (W.gallery || []).length && typeof W.gallery[0] === "string"
     ? [{ emoji: "", name: "전체", photos: W.gallery }]
