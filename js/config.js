@@ -103,7 +103,7 @@ window.WEDDING = {
   accounts: {
     groom: [
       { role: "신랑", name: "김용현", bank: "토스뱅크", number: "1000-1895-7946" },
-      { role: "아버지", name: "김웅수", bank: "신한은행", number: "611-04-253365" },
+      { role: "아버지", name: "김웅수", with: "어머니 이은영", bank: "신한은행", number: "611-04-253365" }, // with: 이름 옆에 함께 표시 (복사되는 예금주는 name)
     ],
     bride: [
       { role: "신부", name: "이나연", bank: "하나은행", number: "620-185709-695" },

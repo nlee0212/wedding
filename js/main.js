@@ -707,7 +707,7 @@
     if (!list.length) { card.hidden = true; return; }
     list.forEach(function (a) {
       var r = el("div", "acc-row"), info = el("div", "acc-info");
-      info.appendChild(el("p", "acc-who", a.role + " " + a.name));
+      info.appendChild(el("p", "acc-who", a.role + " " + a.name + (a.with ? " • " + a.with : ""))); // with: 같은 계좌로 함께 받는 분 (예: 어머니 이은영)
       var num = el("p", "acc-num");
       num.appendChild(el("small", null, a.bank));
       num.append(a.number);
