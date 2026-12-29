@@ -96,8 +96,8 @@ window.WEDDING = {
 
   // Apps Script 웹앱 URL (README 참고) — 참석 여부(구글 시트)와 사진 올리기(구글 드라이브)에 같이 씀
   appsScriptUrl: "https://script.google.com/macros/s/AKfycbyXIOUzNGLI_ZTxBTctesmsJxxskBLSprFsz8IQ9ILPse_BAr3ACBMdqD1odCu2HuZz/exec",
-  // 첫 화면에서 참석 여부 팝업 자동으로 띄우기
-  rsvpPopup: true,
+  // 첫 화면에서 참석 여부 팝업 자동으로 띄우기 (false = 안 띄움. 본문의 버튼을 누르면 열림)
+  rsvpPopup: false,
 
   // 계좌번호 (신랑 어머니 계좌는 넣지 않기로 함). bank 가 TEMP 로 시작하는 항목은 화면에서 숨김
   accounts: {
