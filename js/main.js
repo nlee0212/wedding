@@ -187,6 +187,7 @@
     var chips = $("#galleryChips");
     var opts = themes.length > 1 ? [{ label: "ALL", name: "전체", photos: mixed }].concat(themes) : [{ name: "", photos: mixed }];
     if (themes.length > 1) {
+      var chipUsed = false; // 이번 접속에서 장소 버튼을 눌렀는지 (저장하지 않음 → 다시 들어오면 다시 움직임)
       opts.forEach(function (t, i) {
         // 인스타 하이라이트처럼: 동그라미(이모지) + 아래 작은 장소 이름 → 눌러서 장소별로 볼 수 있다는 게 보이게
         var c = el("button", "chip-item");
@@ -199,19 +200,19 @@
         c.appendChild(el("span", "chip-name", t.label ? "전체" : (t.short || t.name))); // short: 버튼 아래에 쓸 짧은 이름 (config.js)
         c.setAttribute("aria-label", t.name + " " + t.photos.length + "장");
         c.addEventListener("click", function () {
-          store.set("chip-used", "1");
+          chipUsed = true;
           chips.classList.remove("nudge");
           $$(".chip-item").forEach(function (x) { x.setAttribute("aria-pressed", String(x === c)); });
           renderGallery(t.photos);
         });
         chips.appendChild(c);
       });
-      // 장소 버튼을 아직 안 눌러 본 하객에게: 갤러리가 화면에 들어오면 동그라미들이 차례로 한 번 통통
-      if (!store.get("chip-used") && "IntersectionObserver" in window) {
+      // 갤러리가 화면에 들어오면 동그라미들이 차례로 통통, 누를 때까지 반복
+      if ("IntersectionObserver" in window) {
         var nio = new IntersectionObserver(function (es) {
           if (!es[0].isIntersecting) return;
           nio.disconnect();
-          setTimeout(function () { chips.classList.add("nudge"); }, 400);
+          setTimeout(function () { if (!chipUsed) chips.classList.add("nudge"); }, 400);
         }, { threshold: 0.6 });
         nio.observe(chips);
       }
