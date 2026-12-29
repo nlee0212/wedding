@@ -991,6 +991,7 @@
   $("#rsvpOpen").addEventListener("click", openRsvp);
   modal.querySelector("[data-close]").addEventListener("click", closeRsvp);
   modal.addEventListener("click", function (e) { if (e.target === modal) closeRsvp(); });
+  $("#rsvpLater").hidden = !W.rsvpPopup; // 자동 팝업이 꺼져 있으면 '오늘 하루 보지 않기'는 필요 없음
   $("#rsvpLater").addEventListener("click", function () {
     var t = new Date(); t.setHours(24, 0, 0, 0);
     store.set("rsvp-hide-until", String(t.getTime()));
